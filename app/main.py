@@ -1,17 +1,18 @@
+import json
+import logging
 from contextlib import asynccontextmanager
-
 from pathlib import Path
 
 import openai
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import models, schemas
 from app.agents.llm import get_llm
-from app.agents.service import run_chat
+from app.agents.service import run_chat, stream_chat
 from app.api.admin import router as admin_router
 from app.config import get_settings
 from app.db import get_db, migrate
@@ -19,6 +20,14 @@ from app.memory.store import list_messages
 from app.rag.embeddings import get_embedder
 from app.ratelimit import chat_rate_limit, client_ip, enforce, limiter
 from app.security import create_token, current_user, hash_password, verify_password
+
+logger = logging.getLogger("electra")
+
+
+def provider_error(e: openai.APIError) -> str:
+    if isinstance(e, openai.RateLimitError):  # reintentar de inmediato no sirve si es el cupo diario
+        return "El modelo alcanzó su límite de uso. Intenta más tarde."
+    return f"El proveedor del modelo no respondió ({type(e).__name__}). Intenta de nuevo."
 
 
 def llm_dependency():
@@ -112,12 +121,37 @@ def chat(
     embedder=Depends(get_embedder),
 ):
     try:
-        msg, events = run_chat(db, user, body.thread_id, body.message, llm, embedder)
-    except openai.RateLimitError:  # reintentar de inmediato no sirve si es el cupo diario
-        raise HTTPException(502, "El modelo alcanzó su límite de uso. Intenta más tarde.") from None
-    except openai.APIError as e:  # 5xx o petición rechazada por el proveedor
-        raise HTTPException(502, f"El proveedor del modelo no respondió ({type(e).__name__}). Intenta de nuevo.") from None
-    return schemas.ChatOut(reply=msg.content, tools=events, message_id=msg.id, thread_id=body.thread_id)
+        done = run_chat(db, user, body.thread_id, body.message, llm, embedder)
+    except openai.APIError as e:
+        raise HTTPException(502, provider_error(e)) from None
+    return schemas.ChatOut(**{k: done[k] for k in ("reply", "tools", "message_id", "thread_id")})
+
+
+@app.post("/chat/stream", dependencies=[Depends(chat_rate_limit)])
+def chat_stream(
+    body: schemas.ChatIn,
+    user: models.User = Depends(current_user),
+    db: Session = Depends(get_db),
+    llm=Depends(llm_dependency),
+    embedder=Depends(get_embedder),
+):
+    """Como `/chat`, pero envía la respuesta a medida que se genera (un JSON por línea)."""
+
+    def lines():
+        line = lambda event: json.dumps(event, ensure_ascii=False) + "\n"
+        try:
+            for event in stream_chat(db, user, body.thread_id, body.message, llm, embedder):
+                yield line(event)
+        except openai.APIError as e:
+            yield line({"type": "error", "detail": provider_error(e)})
+        except Exception:  # la respuesta ya empezó: solo se puede avisar dentro del flujo
+            logger.exception("Fallo durante la respuesta en streaming")
+            yield line({"type": "error", "detail": "Ocurrió un error al responder. Intenta de nuevo."})
+        finally:
+            db.close()
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 @app.get("/chat/history")

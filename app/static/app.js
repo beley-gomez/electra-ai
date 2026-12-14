@@ -64,8 +64,11 @@
     return s;
   }
 
+  // Sin tildes ni mayúsculas: "camara" encuentra "Cámara".
+  const fold = (t) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
   function renderStore() {
-    const q = $("q").value.trim().toLowerCase();
+    const q = fold($("q").value.trim());
     const cats = ["Todas", ...new Set(state.products.map((p) => p.category))];
     $("cats").replaceChildren(
       ...cats.map((c) =>
@@ -73,7 +76,7 @@
       )
     );
     const list = state.products.filter(
-      (p) => (state.category === "Todas" || p.category === state.category) && (!q || (p.name + p.description).toLowerCase().includes(q))
+      (p) => (state.category === "Todas" || p.category === state.category) && (!q || fold(`${p.name} ${p.description}`).includes(q))
     );
     $("grid").replaceChildren(
       ...(list.length
@@ -234,13 +237,40 @@
   async function startSession(user) {
     setLoggedIn(user);
     log.replaceChildren();
+    state.busy = true; // no enviar hasta que el historial esté en pantalla
     const hist = await api(`/chat/history?thread_id=${encodeURIComponent(state.thread)}`).catch(() => []);
+    state.busy = false;
     if (hist.length) {
       hist.forEach((m) => (m.role === "user" ? addUser(m.content) : addAgent(m.content, { events: m.tools })));
       showChips(false);
     } else {
       addAgent(`Hola ${user.name}, soy ElectraAI. Puedo revisar tus pedidos, buscar productos y explicarte las políticas de la tienda. ¿En qué te ayudo?`);
       showChips(true);
+    }
+  }
+
+  // Lee la respuesta línea a línea (un JSON por línea) a medida que llega.
+  async function streamChat(body, onEvent) {
+    const res = await fetch("/chat/stream", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${state.token}` },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      if (res.status === 401) logout();
+      const data = await res.json().catch(() => ({}));
+      throw new Error(typeof data.detail === "string" ? data.detail : `Error ${res.status}`);
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      lines.filter(Boolean).forEach((line) => onEvent(JSON.parse(line)));
+      if (done) return;
     }
   }
 
@@ -254,14 +284,28 @@
     $("msg").value = "";
     autosize();
     const pending = el("div", { class: "msg pending" }, el("span", { class: "dot" }), "ElectraAI está consultando…");
-    log.append(pending);
+    const turn = el("div", { class: "turn" }, pending);
+    log.append(turn);
     scrollDown();
+    let bubble = null, partial = "", finished = false;
+    const write = (content) => {
+      if (!bubble) { bubble = el("div", { class: "msg agent" }); turn.append(bubble); }
+      bubble.replaceChildren(richText(content));
+    };
     try {
-      const r = await api("/chat", { method: "POST", body: { message: text, thread_id: state.thread } });
-      pending.remove();
-      addAgent(r.reply, { events: r.tools, messageId: r.message_id });
+      await streamChat({ message: text, thread_id: state.thread }, (ev) => {
+        if (ev.type === "tool") eventNodes([ev]).forEach((n) => turn.insertBefore(n, bubble || pending));
+        else if (ev.type === "token") { pending.remove(); partial += ev.text; write(partial); }
+        else if (ev.type === "reset") { partial = ""; bubble?.remove(); bubble = null; turn.append(pending); }
+        else if (ev.type === "done") { finished = true; pending.remove(); write(ev.reply); turn.append(ratingRow(ev.message_id)); }
+        else if (ev.type === "error") throw new Error(ev.detail);
+        scrollDown();
+      });
+      if (!finished) throw new Error("La respuesta se cortó. Intenta de nuevo.");
     } catch (e) {
       pending.remove();
+      bubble?.remove();
+      if (!turn.childElementCount) turn.remove();
       addNote(e.message);
     } finally {
       state.busy = false;

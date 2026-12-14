@@ -14,7 +14,7 @@ Incluye una tienda de demostración ("Voltaje") con el chat integrado y un panel
 |---|---|
 | ![Resumen del panel](docs/img/panel.png) | <img src="docs/img/movil.png" alt="Chat en un teléfono" width="240"> |
 
-*Capturas con datos de demo. Las respuestas del agente que aparecen están simuladas, sin llamar a un modelo.*
+*Capturas con datos de demo. Las conversaciones con el agente son respuestas reales del modelo; las cifras del panel vienen de actividad de prueba.*
 
 ## Qué hace
 
@@ -125,7 +125,7 @@ No sustituyen a una prueba contra PostgreSQL y un modelo real: SQLite no detect�
 python -m evals.run --limit 5          # contra el modelo real configurado en .env
 ```
 
-Cada caso gasta varias peticiones; los 20 pueden superar el cupo diario de un modelo gratuito. **Todavía no hay resultados publicados.**
+Cada caso gasta varias peticiones; los 20 pueden superar el cupo diario de un modelo gratuito. **Última ejecución parcial (14 de diciembre de 2026):** 8 de 9 casos de pedidos y seguridad aprobados con los modelos gratuitos. Falló `comprar`: el agente pidió confirmación en vez de crear la solicitud. Los casos que usan embeddings no se ejecutaron por el límite del proveedor.
 
 ## Migraciones
 
@@ -176,7 +176,7 @@ Es un proyecto de portafolio, todavía no listo para producción.
 ## Próximos pasos
 
 1. Desplegar la demo y enlazarla aquí.
-2. Publicar los resultados de la evaluación y comparar modelos.
+2. Completar la evaluación de los 20 casos y comparar modelos.
 3. Mover los tokens a cookies `httpOnly`.
 4. Registro de latencia y coste por conversación.
 

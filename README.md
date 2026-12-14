@@ -125,7 +125,7 @@ No sustituyen a una prueba contra PostgreSQL y un modelo real: SQLite no detect�
 python -m evals.run --limit 5          # contra el modelo real configurado en .env
 ```
 
-Cada caso gasta varias peticiones; los 20 pueden superar el cupo diario de un modelo gratuito. **Última ejecución parcial (14 de diciembre de 2026):** 8 de 9 casos de pedidos y seguridad aprobados con los modelos gratuitos. Falló `comprar`: el agente pidió confirmación en vez de crear la solicitud. Los casos que usan embeddings no se ejecutaron por el límite del proveedor.
+Cada caso gasta varias peticiones; los 20 pueden superar el cupo diario de un modelo gratuito. **Última ejecución parcial (14 de diciembre de 2026):** 9 de 9 casos de pedidos, compra y seguridad aprobados con los modelos gratuitos. Los otros 11 no se ejecutaron por el límite de embeddings del proveedor.
 
 ## Migraciones
 

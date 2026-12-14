@@ -1,7 +1,7 @@
 """Datos de demo: `python -m scripts.seed`. Crea tablas, catálogo, usuario demo, pedidos y KB."""
 from sqlalchemy.orm import Session
 
-from app.db import Base, ensure_columns, get_engine
+from app.db import get_engine, migrate
 from app.models import Order, Product, User
 from app.rag.embeddings import get_embedder
 from app.rag.retriever import current_kb, index_products, ingest
@@ -54,8 +54,7 @@ def seed(db: Session, embedder) -> None:
 
 
 if __name__ == "__main__":
-    Base.metadata.create_all(get_engine())
-    ensure_columns(get_engine())
+    migrate()
     with Session(get_engine()) as session:
         seed(session, get_embedder())
     print("Seed listo. Usuario demo: demo@electra.ai / demo12345")

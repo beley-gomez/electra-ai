@@ -7,7 +7,7 @@ from getpass import getpass
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db import Base, ensure_columns, get_engine
+from app.db import get_engine, migrate
 from app.models import User
 from app.security import hash_password
 
@@ -19,8 +19,7 @@ def main() -> None:
     password = os.environ.get("ADMIN_PASSWORD") or getpass("Contraseña (mínimo 10 caracteres): ")
     if not 10 <= len(password) <= 72:
         sys.exit("La contraseña debe tener entre 10 y 72 caracteres.")
-    Base.metadata.create_all(get_engine())
-    ensure_columns(get_engine())
+    migrate()
     with Session(get_engine()) as db:
         user = db.scalar(select(User).where(User.email == email))
         if user is None:

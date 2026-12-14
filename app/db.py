@@ -1,6 +1,9 @@
 from functools import lru_cache
+from pathlib import Path
 
-from sqlalchemy import create_engine, inspect, text
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.config import get_settings
@@ -28,19 +31,9 @@ def get_db():
         db.close()
 
 
-# Columnas añadidas después de la primera versión. Parche temporal hasta usar Alembic:
-# create_all no modifica tablas existentes.
-_ADDED_COLUMNS = [
-    ("chat_messages", "events", "JSON"),
-    ("users", "is_admin", "BOOLEAN NOT NULL DEFAULT FALSE"),
-    ("products", "active", "BOOLEAN NOT NULL DEFAULT TRUE"),
-    ("support_tickets", "response", "TEXT NOT NULL DEFAULT ''"),
-]
-
-
-def ensure_columns(engine) -> None:
-    insp = inspect(engine)
-    for table, column, ddl in _ADDED_COLUMNS:
-        if insp.has_table(table) and column not in {c["name"] for c in insp.get_columns(table)}:
-            with engine.begin() as c:
-                c.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
+def migrate(url: str | None = None) -> None:
+    """Lleva la base de datos a la última migración (equivale a `alembic upgrade head`)."""
+    cfg = Config(str(Path(__file__).resolve().parent.parent / "alembic.ini"))
+    if url:
+        cfg.attributes["url"] = url
+    command.upgrade(cfg, "head")

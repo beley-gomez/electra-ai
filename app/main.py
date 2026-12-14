@@ -14,7 +14,7 @@ from app.agents.llm import get_llm
 from app.agents.service import run_chat
 from app.api.admin import router as admin_router
 from app.config import get_settings
-from app.db import Base, ensure_columns, get_db, get_engine
+from app.db import get_db, migrate
 from app.memory.store import list_messages
 from app.rag.embeddings import get_embedder
 from app.ratelimit import chat_rate_limit, client_ip, enforce, limiter
@@ -30,8 +30,7 @@ def llm_dependency():
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    Base.metadata.create_all(get_engine())  # sin Alembic por ahora
-    ensure_columns(get_engine())
+    migrate()
     yield
 
 

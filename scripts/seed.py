@@ -8,12 +8,16 @@ from app.rag.retriever import current_kb, index_products, ingest
 from app.security import hash_password
 
 PRODUCTS = [
-    ("Wireless headphones", "Speakers and Headphones", "Auriculares inalámbricos con cancelación de ruido", 99.99, 25),
-    ("HD Web Camera for Remote Work", "Camera and Accessories", "Cámara web HD 1080p con micrófono", 49.99, 40),
-    ("Smart Security Camera Outdoor/Indoor, Battery-powered, 2nd Gen", "Home Security",
-     "Cámara de seguridad inteligente con batería, uso interior y exterior", 72.00, 15),
-    ("Gaming Controller", "Computer and Accessories", "Control inalámbrico para PC y consola", 59.90, 0),
-    ("Ultrabook 14 pulgadas", "Computer and Accessories", "Laptop ligera de 14 pulgadas, 16 GB RAM", 899.00, 8),
+    ("Audífonos inalámbricos", "Audio",
+     "Auriculares inalámbricos (headphones) con cancelación de ruido", 99.99, 25),
+    ("Cámara web HD para teletrabajo", "Cámaras y accesorios",
+     "Webcam HD 1080p con micrófono para videollamadas", 49.99, 40),
+    ("Cámara de seguridad inteligente con batería, 2.ª gen.", "Seguridad del hogar",
+     "Cámara de vigilancia para casa, uso interior y exterior", 72.00, 15),
+    ("Control para videojuegos", "Computación y accesorios",
+     "Mando inalámbrico para jugar en PC y consola", 59.90, 0),
+    ("Ultrabook 14 pulgadas", "Computación y accesorios",
+     "Laptop ligera de 14 pulgadas, 16 GB RAM", 899.00, 8),
 ]
 
 KB = [
@@ -40,8 +44,8 @@ def seed(db: Session, embedder) -> None:
         user = User(email="demo@electra.ai", name="Sasha", password_hash=hash_password("demo12345"))
         db.add(user)
         db.commit()
-        cam = db.query(Product).filter(Product.name.like("Smart Security%")).one()
-        hp = db.query(Product).filter_by(name="Wireless headphones").one()
+        cam = db.query(Product).filter(Product.name.like("Cámara de seguridad%")).one()
+        hp = db.query(Product).filter_by(name="Audífonos inalámbricos").one()
         db.add_all([
             Order(user_id=user.id, product_id=cam.id, tracking_number="5359139619113",
                   status="Preparing for Shipment", total=72.00, eta="Friday"),

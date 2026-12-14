@@ -36,10 +36,10 @@
   };
   function iconFor(p) {
     const n = p.name.toLowerCase();
-    if (n.includes("controller")) return "controller";
-    if (n.includes("headphone")) return "headphones";
-    if (n.includes("security")) return "security";
-    if (n.includes("camera")) return "webcam";
+    if (n.includes("control") || n.includes("mando")) return "controller";
+    if (n.includes("audífono") || n.includes("auricular")) return "headphones";
+    if (n.includes("seguridad")) return "security";
+    if (n.includes("cámara") || n.includes("webcam")) return "webcam";
     return "laptop";
   }
 
@@ -118,15 +118,15 @@
     return frag;
   }
 
-  function badgeFor(status) {
+  function badgeFor(status, label) {
     const s = status.toLowerCase();
     const kind = s.includes("deliver") || s.includes("entreg") ? "ok" : s.includes("prepar") || s.includes("ship") || s.includes("transit") ? "warn" : "neutral";
-    return el("span", { class: `badge ${kind}` }, status);
+    return el("span", { class: `badge ${kind}` }, label || status);
   }
 
   function orderReceipt(o) {
     return el("div", { class: "receipt" },
-      el("div", { class: "top" }, el("span", {}, "Pedido consultado"), badgeFor(o.status)),
+      el("div", { class: "top" }, el("span", {}, "Pedido consultado"), badgeFor(o.status, o.status_label)),
       el("h4", {}, o.product),
       el("dl", {},
         el("dt", {}, "Seguimiento"), el("dd", {}, o.tracking_number),

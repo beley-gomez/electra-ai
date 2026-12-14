@@ -138,14 +138,14 @@ def test_handoff_creates_ticket_and_event(client, auth, llm_holder, db):
     from app.models import SupportTicket
 
     llm_holder["llm"] = ScriptedChat(script=[
-        tool_call("request_human_agent", {"summary": "Quiere comprar Wireless headphones"}),
+        tool_call("request_human_agent", {"summary": "Quiere comprar Audífonos inalámbricos"}),
         AIMessage("Registré tu solicitud n.° 1."),
     ])
     r = client.post("/chat", json={"message": "Los quiero comprar"}, headers=auth())
     ev = r.json()["tools"][0]
     assert ev["tool"] == "request_human_agent" and ev["data"]["status"] == "Abierta"
     t = db.get(SupportTicket, ev["data"]["ticket_id"])
-    assert "headphones" in t.summary and t.user_id == 1
+    assert "Audífonos" in t.summary and t.user_id == 1
 
 
 def test_history_keeps_tool_events_after_reload(client, auth, llm_holder):
@@ -163,7 +163,7 @@ def test_semantic_product_search_finds_what_text_search_misses(db):
     search = make_product_tools(db, HashEmbedder())[0]
     # No es subcadena de ningún campo, pero comparte palabras con la descripción del producto.
     out = search.invoke({"query": "auriculares con cancelación"})
-    assert "Wireless headphones" in out
+    assert "Audífonos inalámbricos" in out
     assert "No se encontraron" in search.invoke({"query": "refrigerador industrial", "max_price": 1})
 
 

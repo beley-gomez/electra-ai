@@ -7,9 +7,12 @@ from sqlalchemy.orm import Session
 from app.models import Order, Product
 
 
+STATUS_ES = {"Preparing for Shipment": "En preparación", "Shipped": "Enviado", "Delivered": "Entregado", "Cancelled": "Cancelado"}
+
+
 def _serialize(o: Order, p: Product) -> dict:
     return {"order_id": o.id, "tracking_number": o.tracking_number, "product": p.name,
-            "status": o.status, "total": o.total, "eta": o.eta}
+            "status": o.status, "status_label": STATUS_ES.get(o.status, o.status), "total": o.total, "eta": o.eta}
 
 
 def make_order_tools(db: Session, user_id: int):

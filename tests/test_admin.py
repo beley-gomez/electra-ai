@@ -41,12 +41,12 @@ def test_stats_count_business_data(client, admin):
     assert s["customers"] == 1 and s["orders"] == 2 and s["open_tickets"] == 0
     assert s["revenue"] == pytest.approx(171.99)
     assert s["orders_by_status"]["Delivered"] == 1
-    assert any(p["name"] == "Gaming Controller" for p in s["low_stock"])
+    assert any(p["name"] == "Control para videojuegos" for p in s["low_stock"])
     assert s["satisfaction"] is None
 
 
 def test_product_create_edit_and_deactivate(client, admin):
-    body = {"name": "Teclado mecánico", "category": "Computer and Accessories", "description": "Teclado",
+    body = {"name": "Teclado mecánico", "category": "Computación y accesorios", "description": "Teclado",
             "price": 45.5, "stock": 3, "active": True}
     r = client.post("/api/admin/products", json=body, headers=admin)
     assert r.status_code == 201 and r.json()["indexed"] is True
@@ -61,13 +61,13 @@ def test_inactive_product_is_hidden_from_agent(db):
     from app.rag.embeddings import HashEmbedder
     from app.tools.products import make_product_tools
 
-    db.query(models.Product).filter_by(name="Wireless headphones").one().active = False
+    db.query(models.Product).filter_by(name="Audífonos inalámbricos").one().active = False
     db.commit()
-    assert "Wireless headphones" not in make_product_tools(db, HashEmbedder())[0].invoke({"query": "headphones"})
+    assert "Audífonos inalámbricos" not in make_product_tools(db, HashEmbedder())[0].invoke({"query": "headphones"})
 
 
 def test_order_create_updates_stock_and_cancel_restores(client, admin, db):
-    p = db.query(models.Product).filter_by(name="Wireless headphones").one()
+    p = db.query(models.Product).filter_by(name="Audífonos inalámbricos").one()
     before = p.stock
     r = client.post("/api/admin/orders", json={"email": "demo@electra.ai", "product_id": p.id}, headers=admin)
     assert r.status_code == 201
@@ -82,7 +82,7 @@ def test_order_create_updates_stock_and_cancel_restores(client, admin, db):
 
 
 def test_order_rejects_no_stock_unknown_customer_and_bad_status(client, admin, db):
-    out = db.query(models.Product).filter_by(name="Gaming Controller").one()
+    out = db.query(models.Product).filter_by(name="Control para videojuegos").one()
     assert client.post("/api/admin/orders", json={"email": "demo@electra.ai", "product_id": out.id}, headers=admin).status_code == 409
     assert client.post("/api/admin/orders", json={"email": "no@x.co", "product_id": 1}, headers=admin).status_code == 404
     assert client.patch("/api/admin/orders/1", json={"status": "Perdido"}, headers=admin).status_code == 422

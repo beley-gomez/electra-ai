@@ -44,7 +44,7 @@ def index_products(db: Session, embedder: Embedder) -> int:
 
 
 def search_products_semantic(db: Session, embedder: Embedder, query: str, k: int = 3, min_score: float = 0.24) -> list[Product]:
-    """Encuentra productos por significado: 'audífonos' -> 'Wireless headphones'."""
+    """Encuentra productos por significado: 'algo para escuchar música' -> 'Audífonos inalámbricos'."""
     rows = db.execute(
         select(ProductEmbedding, Product)
         .join(Product, Product.id == ProductEmbedding.product_id)

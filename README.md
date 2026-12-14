@@ -1,0 +1,148 @@
+# ElectraAI
+
+Agente de atención al cliente para comercio electrónico. Consulta pedidos, busca productos, responde sobre las políticas de la tienda y, cuando no puede resolver algo, registra una solicitud para una persona del equipo.
+
+Incluye una tienda de demostración ("Voltaje") con el chat integrado y un panel de administración para el negocio.
+
+![CI](https://github.com/beley-gomez/electra-ai/actions/workflows/ci.yml/badge.svg)
+
+**Stack:** LangGraph, FastAPI, PostgreSQL, RAG con embeddings, modelos vía OpenRouter y una interfaz web sin paso de compilación (HTML, CSS y JavaScript).
+
+## Qué hace
+
+| Capacidad | Cómo funciona |
+|---|---|
+| Estado de pedidos | El agente consulta solo los pedidos del usuario autenticado. |
+| Búsqueda de productos | Texto más similitud semántica: "audífonos" encuentra "Wireless headphones". |
+| Políticas de la tienda (RAG) | Responde a partir de la base de conocimiento y cita la fuente. |
+| Traspaso a una persona | Guarda una solicitud en la base de datos y entrega su número. |
+| Memoria | La conversación se guarda por usuario e hilo. |
+| Seguimiento | El cliente puede preguntar por solicitudes anteriores y leer la respuesta del equipo. |
+| Transparencia | La interfaz muestra un "recibo" con los datos que el agente consultó. |
+| Valoración | 👍 / 👎 en cada respuesta. |
+
+## Panel de administración
+
+Disponible en `/admin`. No existe ninguna cuenta de administrador por defecto; créala así:
+
+```bash
+python -m scripts.create_admin tu@correo.com   # pide la contraseña (mínimo 10 caracteres)
+```
+
+| Sección | Qué permite |
+|---|---|
+| Resumen | Ventas, pedidos, clientes, solicitudes abiertas, satisfacción, qué le piden al agente y poco stock. |
+| Pedidos | Crear pedidos y cambiar estado y entrega. El stock se ajusta solo. |
+| Productos | Crear, editar y ocultar. Se re-indexan para la búsqueda. |
+| Solicitudes | Atender los traspasos; el cliente recibe la respuesta al preguntar al agente. |
+| Conocimiento | Editar las políticas que lee el agente. |
+| Clientes | Actividad por cliente. |
+| Conversaciones | Leer cada hilo, con las herramientas usadas y las valoraciones. |
+
+## Puesta en marcha
+
+Necesitas Python 3.13, PostgreSQL en ejecución y una clave de [OpenRouter](https://openrouter.ai). Si usas Android, sigue la [guía para Termux](docs/termux.md).
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+createdb electra
+cp .env.example .env        # completa OPENROUTER_API_KEY, DATABASE_URL y JWT_SECRET
+
+python -m scripts.seed      # tablas, datos de demo e índices de embeddings
+python main.py              # http://localhost:8000
+```
+
+Entra con el botón **"Entrar con la cuenta demo"** (`demo@electra.ai` / `demo12345`).
+
+### Preguntas para probar
+
+- ¿Dónde está mi pedido 5359139619113?
+- ¿Y cuánto me costó?
+- ¿Cuántos días tengo para devolver un producto?
+- Quiero unos audífonos
+- Los quiero comprar
+
+## Configuración
+
+| Variable | Para qué sirve |
+|---|---|
+| `OPENROUTER_API_KEY` | Obligatoria para chatear. Sin ella, `/chat` responde 503. |
+| `DATABASE_URL` | Conexión a PostgreSQL (`postgresql+psycopg://...`). |
+| `JWT_SECRET` | Firma de las sesiones: aleatorio, de 32 caracteres o más. Si falta, se genera uno temporal. |
+| `CHAT_MODEL` | Modelo principal. Debe admitir llamadas a herramientas. |
+| `CHAT_FALLBACK_MODELS` | Respaldo separado por comas. OpenRouter admite 3 modelos en total. |
+| `EMBEDDING_MODEL` | Modelo de embeddings para el RAG y el catálogo. |
+
+Los valores de `.env.example` usan modelos gratuitos. Si cambias `EMBEDDING_MODEL`, vuelve a ejecutar el seed.
+
+## API
+
+La referencia interactiva está en `http://localhost:8000/docs`. Las rutas marcadas con sesión requieren `Authorization: Bearer <token>`.
+
+| Método y ruta | Sesión | Descripción |
+|---|---|---|
+| `POST /auth/register` | No | `{email, name, password}`; devuelve un token. |
+| `POST /auth/login` | No | `{email, password}`; devuelve un token. |
+| `GET /me` | Sí | Datos del usuario. |
+| `POST /chat` | Sí | `{message, thread_id?}`; devuelve `reply`, `message_id` y `tools`. |
+| `GET /chat/history?thread_id=` | Sí | Mensajes del hilo, con las herramientas usadas. |
+| `POST /feedback` | Sí | `{message_id, helpful}`. |
+| `GET /products` | No | Catálogo. |
+| `GET /health` | No | Estado del servicio. |
+| `/api/admin/*` | Admin | Panel de administración (ver `/docs`). |
+
+## Pruebas
+
+```bash
+python -m pytest -q
+```
+
+Las pruebas usan SQLite en memoria, un LLM guionizado y embeddings locales, así que no necesitan red ni clave. Cubren autenticación, aislamiento de pedidos entre usuarios, herramientas, memoria, búsqueda semántica, traspaso, errores del proveedor, el límite de iteraciones del agente y los permisos del panel.
+
+No sustituyen a una prueba contra PostgreSQL y un modelo real: SQLite no detectó un desbordamiento de entero que PostgreSQL sí.
+
+## Estructura
+
+```
+app/
+  agents/    grafo LangGraph, prompt y servicio de chat
+  tools/     herramientas del agente
+  api/       rutas de administración
+  rag/       embeddings y recuperación
+  memory/    historial de conversación
+  static/    tienda, chat y panel
+  main.py    API FastAPI
+scripts/     datos de demo y alta de administradores
+tests/       pruebas
+docs/        arquitectura y guía para Termux
+```
+
+Más detalle en [docs/arquitectura.md](docs/arquitectura.md).
+
+## Limitaciones conocidas
+
+Es un proyecto de portafolio, todavía no listo para producción.
+
+- **Sin demo desplegada.** Solo se ha ejecutado en local.
+- **Sin migraciones.** Las tablas se crean al arrancar; una columna nueva se añade con un parche temporal en `app/db.py`. Falta Alembic.
+- **Sin compras.** El agente no procesa pagos ni modifica pedidos; los pedidos se crean desde el panel.
+- **Cupo diario de los modelos gratuitos.** OpenRouter limita las peticiones `:free` por día. Al agotarlo, el chat y la indexación fallan hasta el día siguiente.
+- **Seguridad pendiente antes de publicar:** no hay límite de peticiones (ni de intentos de login), los tokens se guardan en `localStorage` y la cuenta demo de cliente es pública.
+- **Modelos gratuitos:** pueden saturarse (la API responde 502), tardan varios segundos y el proveedor puede registrar las peticiones. No envíes datos reales.
+- **RAG a pequeña escala:** la similitud se calcula en memoria con numpy. Para miles de documentos convendría `pgvector`.
+- **Catálogo bilingüe:** los nombres están en inglés y las descripciones en español.
+
+## Próximos pasos
+
+1. Límite de peticiones en `/auth/login` y `/chat`.
+2. Migraciones con Alembic.
+3. Demo desplegada con capturas en este README.
+4. Conjunto de preguntas de evaluación para medir la calidad del agente.
+5. Respuestas en streaming.
+
+## Licencia
+
+[MIT](LICENSE)

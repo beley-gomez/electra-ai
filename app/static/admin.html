@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Administración · Voltaje</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Source+Serif+4:opsz,wght@8..60,400..650&display=swap" rel="stylesheet">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/admin.css">
+</head>
+<body>
+  <main class="login" id="login" hidden>
+    <form id="login-form" novalidate>
+      <h1>Administración de Voltaje</h1>
+      <label>Correo<input id="email" type="email" autocomplete="username" required></label>
+      <label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label>
+      <p class="form-error" id="login-error" role="alert"></p>
+      <button class="primary" type="submit">Entrar</button>
+    </form>
+  </main>
+
+  <div class="app" id="app" hidden>
+    <nav class="side" aria-label="Secciones">
+      <strong class="brand">Voltaje</strong>
+      <div id="nav"></div>
+      <div class="side-foot">
+        <a href="/">Ver la tienda</a>
+        <button type="button" id="logout">Salir</button>
+      </div>
+    </nav>
+    <main class="main">
+      <header class="bar">
+        <h1 id="title"></h1>
+        <div id="actions"></div>
+      </header>
+      <p class="status" id="status" role="status"></p>
+      <div id="view"></div>
+    </main>
+  </div>
+
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <header><h2 id="dialog-title"></h2><button type="button" id="dialog-close">Cerrar</button></header>
+    <div id="dialog-body"></div>
+  </dialog>
+  <script src="/static/admin.js"></script>
+</body>
+</html>

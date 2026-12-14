@@ -53,6 +53,8 @@
 
   function table(headers, rows, emptyText) {
     if (!rows.length) return el("div", { class: "empty" }, emptyText);
+    // En móvil cada fila se apila; la etiqueta de cada celda sale de la cabecera.
+    for (const row of rows) [...row.children].forEach((cell, i) => cell.setAttribute("data-label", headers[i]));
     return el("div", { class: "table-wrap" },
       el("table", {}, el("thead", {}, el("tr", {}, headers.map((h) => el("th", { scope: "col" }, h)))), el("tbody", {}, rows)));
   }
@@ -111,7 +113,7 @@
     const max = Math.max(...entries.map(([, v]) => v), 1);
     return el("div", { class: "bars" }, entries.flatMap(([label, value]) => [
       el("span", {}, label),
-      el("div", { class: "track", title: `${label}: ${value}` }, el("div", { class: "fill", style: `width:${(100 * value) / max}%` })),
+      el("div", { class: "track", title: `${label}: ${value}` }, el("div", { class: "fill", style: value ? `width:${(100 * value) / max}%` : "display:none" })),
       el("span", { class: "value" }, value),
     ]));
   }

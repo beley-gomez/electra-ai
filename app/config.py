@@ -31,6 +31,15 @@ class Settings(BaseSettings):
     chat_per_minute: int = 8  # por usuario
     chat_per_day: int = 200  # total del servicio: protege la cuota del proveedor
 
+    @field_validator("database_url")
+    @classmethod
+    def _use_psycopg3(cls, value: str) -> str:
+        # Los proveedores entregan postgres:// o postgresql://, que SQLAlchemy abriría con psycopg2.
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value[len(prefix) :]
+        return value
+
     @field_validator("jwt_secret")
     @classmethod
     def _safe_secret(cls, value: str) -> str:

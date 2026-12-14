@@ -41,6 +41,8 @@ flowchart TD
 5. Se guarda la respuesta junto con los resultados de las herramientas.
 6. La API devuelve el texto y esos resultados, que la interfaz dibuja como recibos.
 
+`/chat` y `/chat/stream` comparten el mismo código (`stream_chat`). El segundo envía un JSON por línea; si el modelo escribe algo y después decide usar una herramienta, emite `reset` para descartar ese texto.
+
 ## Herramientas
 
 | Herramienta | Entrada | Acceso a datos |
@@ -98,6 +100,8 @@ erDiagram
 
 ## Seguridad
 
+- Límite de peticiones con ventana deslizante en `app/ratelimit.py`: login por correo+IP, por IP y por correo; altas por IP; chat por usuario y total diario.
+- El esquema de la base se versiona en `migrations/`; una prueba falla si se separa de los modelos.
 - Contraseñas con bcrypt y sesiones con JWT (24 horas).
 - Las consultas de pedidos filtran por el usuario autenticado; hay una prueba con dos cuentas.
 - Todas las rutas de administración responden 401 sin sesión y 403 a un cliente, con prueba por ruta.

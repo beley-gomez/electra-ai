@@ -91,8 +91,17 @@ dialog > header button { background: none; border: 0; text-decoration: underline
 @media (max-width: 760px) {
   .app { grid-template-columns: 1fr; align-content: start; }
   .side { position: static; height: auto; gap: 10px; padding: 14px; }
-  #nav { flex-direction: row; overflow-x: auto; }
+  #nav { flex-direction: row; flex-wrap: wrap; }
   #nav button { white-space: nowrap; border-left: 0; border-bottom: 3px solid transparent; }
   #nav button[aria-current="page"] { border-bottom-color: var(--copper); }
   .side-foot { margin: 0; display: flex; gap: 18px; }
+  thead { display: none; }
+  table, tbody, tr, td { display: block; }
+  tr { padding: 8px 0; border-bottom: 1px solid var(--alu-2); }
+  tr:last-child { border-bottom: 0; }
+  td, td.wide { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0 10px; border: 0; padding: 4px 14px; min-width: 0; max-width: none; }
+  td::before { content: attr(data-label); color: var(--ink-2); font-size: 13px; grid-row: 1 / span 3; }
+  td.num, td.actions { white-space: normal; text-align: left; }
+  td.actions button { justify-self: start; }
+  td.actions button + button { margin-top: 6px; }
 }

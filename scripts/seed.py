@@ -1,8 +1,12 @@
-"""Datos de demo: `python -m scripts.seed`. Crea tablas, catálogo, usuario demo, pedidos y KB."""
+"""Datos de demo: `python -m scripts.seed`. Crea tablas, catálogo, usuario demo, pedidos y KB.
+Con `--if-empty` (arranque en el servidor) no hace nada si ya está sembrado e indexado."""
+import sys
+
+import openai
 from sqlalchemy.orm import Session
 
 from app.db import get_engine, migrate
-from app.models import Order, Product, User
+from app.models import KBDocument, Order, Product, User
 from app.rag.embeddings import get_embedder
 from app.rag.retriever import current_kb, index_products, ingest
 from app.security import hash_password
@@ -48,17 +52,27 @@ def seed(db: Session, embedder) -> None:
         hp = db.query(Product).filter_by(name="Audífonos inalámbricos").one()
         db.add_all([
             Order(user_id=user.id, product_id=cam.id, tracking_number="5359139619113",
-                  status="Preparing for Shipment", total=72.00, eta="Friday"),
+                  status="Preparing for Shipment", total=72.00, eta="Viernes"),
             Order(user_id=user.id, product_id=hp.id, tracking_number="5359139000042",
                   status="Delivered", total=99.99, eta="Entregado"),
         ])
         db.commit()
-    ingest(db, embedder, current_kb(db, embedder, KB))
-    index_products(db, embedder)
+    try:
+        ingest(db, embedder, current_kb(db, embedder, KB))
+        index_products(db, embedder)
+    except openai.APIError as e:  # sin cuota o sin red: la app debe poder arrancar igual
+        db.rollback()
+        print(f"Aviso: no se pudo indexar ({type(e).__name__}). Vuelve a ejecutar el seed más tarde.")
+
+
+def needs_seed(db: Session, embedder) -> bool:
+    return db.query(Product).count() == 0 or db.query(KBDocument).filter_by(embedder=embedder.name).count() == 0
 
 
 if __name__ == "__main__":
     migrate()
     with Session(get_engine()) as session:
-        seed(session, get_embedder())
-    print("Seed listo. Usuario demo: demo@electra.ai / demo12345")
+        embedder = get_embedder()
+        if "--if-empty" not in sys.argv or needs_seed(session, embedder):
+            seed(session, embedder)
+            print("Seed listo. Usuario demo: demo@electra.ai / demo12345")

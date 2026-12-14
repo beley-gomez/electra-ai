@@ -11,6 +11,7 @@ from sqlalchemy.pool import StaticPool
 from app.db import Base, get_db
 from app.main import app, llm_dependency
 from app.rag.embeddings import HashEmbedder, get_embedder
+from app.ratelimit import limiter
 from scripts.seed import seed
 
 
@@ -41,6 +42,11 @@ class ScriptedChat(BaseChatModel):
 
 def tool_call(name: str, args: dict, id_: str = "c1") -> AIMessage:
     return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": id_}])
+
+
+@pytest.fixture(autouse=True)
+def _reset_limits():
+    limiter.reset()
 
 
 @pytest.fixture

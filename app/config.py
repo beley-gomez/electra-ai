@@ -23,6 +23,14 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 60 * 24
     history_window: int = 12  # mensajes previos que se envían al agente
 
+    # Límites de peticiones (0 desactiva)
+    login_attempts: int = 5  # por correo e IP cada 15 minutos
+    login_attempts_ip: int = 30  # por IP cada 15 minutos
+    login_attempts_email: int = 50  # por correo desde cualquier IP cada 15 minutos
+    register_per_hour: int = 5  # altas por IP
+    chat_per_minute: int = 8  # por usuario
+    chat_per_day: int = 200  # total del servicio: protege la cuota del proveedor
+
     @field_validator("jwt_secret")
     @classmethod
     def _safe_secret(cls, value: str) -> str:

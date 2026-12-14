@@ -98,6 +98,10 @@ erDiagram
 | Respaldo de modelos en OpenRouter | Los modelos gratuitos se saturan. | Máximo 3 modelos. |
 | Interfaz sin framework | No hay compilación y la sirve FastAPI. | Más código manual si crece. |
 
+## Sin servicio de embeddings
+
+Si la llamada falla, `app/rag/keywords.py` ordena políticas y productos por las raíces de palabra que comparten con la consulta. El seed guarda las políticas sin vector y las indexa cuando se vuelve a ejecutar con cuota.
+
 ## Seguridad
 
 - Límite de peticiones con ventana deslizante en `app/ratelimit.py`: login por correo+IP, por IP y por correo; altas por IP; chat por usuario y total diario.

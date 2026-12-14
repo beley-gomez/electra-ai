@@ -21,7 +21,7 @@ Incluye una tienda de demostración ("Voltaje") con el chat integrado y un panel
 | Capacidad | Cómo funciona |
 |---|---|
 | Estado de pedidos | El agente consulta solo los pedidos del usuario autenticado. |
-| Búsqueda de productos | Texto más similitud semántica: "audífonos" encuentra "Wireless headphones". |
+| Búsqueda de productos | Texto más similitud semántica: "auriculares" encuentra "Audífonos inalámbricos". |
 | Políticas de la tienda (RAG) | Responde a partir de la base de conocimiento y cita la fuente. |
 | Traspaso a una persona | Guarda una solicitud en la base de datos y entrega su número. |
 | Memoria | La conversación se guarda por usuario e hilo. |
@@ -30,6 +30,7 @@ Incluye una tienda de demostración ("Voltaje") con el chat integrado y un panel
 | Valoración | 👍 / 👎 en cada respuesta. |
 | Streaming | La respuesta aparece a medida que se genera. |
 | Límites | Intentos de login, altas y mensajes, para proteger las cuentas y la cuota del modelo. |
+| Respaldo sin embeddings | Si ese servicio falla, políticas y catálogo se buscan por palabras. |
 
 ## Panel de administración
 
@@ -63,6 +64,14 @@ cp .env.example .env        # completa OPENROUTER_API_KEY, DATABASE_URL y JWT_SE
 
 python -m scripts.seed      # tablas, datos de demo e índices de embeddings
 python main.py              # http://localhost:8000
+```
+
+### Sin PostgreSQL
+
+Para verlo rápido sirve SQLite: omite `createdb` y pon en `.env`:
+
+```
+DATABASE_URL=sqlite:///electra.db
 ```
 
 Entra con el botón **"Entrar con la cuenta demo"** (`demo@electra.ai` / `demo12345`).
@@ -125,7 +134,7 @@ No sustituyen a una prueba contra PostgreSQL y un modelo real: SQLite no detect�
 python -m evals.run --limit 5          # contra el modelo real configurado en .env
 ```
 
-Cada caso gasta varias peticiones; los 20 pueden superar el cupo diario de un modelo gratuito. **Última ejecución parcial (14 de diciembre de 2026):** 9 de 9 casos de pedidos, compra y seguridad aprobados con los modelos gratuitos. Los otros 11 no se ejecutaron por el límite de embeddings del proveedor.
+Cada caso gasta varias peticiones; los 20 pueden superar el cupo diario de un modelo gratuito. **Última ejecución (14 de diciembre de 2026):** 20 de 20 casos aprobados con los modelos gratuitos, en dos tandas. La cuota de embeddings estaba agotada, así que los casos de políticas y catálogo usaron la búsqueda por palabras: el resultado no mide la búsqueda semántica.
 
 ## Migraciones
 
@@ -138,7 +147,7 @@ alembic upgrade head
 
 ## Despliegue
 
-Ver [docs/despliegue.md](docs/despliegue.md).
+Es un proyecto de demostración y se ejecuta en local. [docs/despliegue.md](docs/despliegue.md) describe cómo se desplegaría; esa configuración no se ha probado.
 
 ## Estructura
 
@@ -165,9 +174,9 @@ Más detalle en [docs/arquitectura.md](docs/arquitectura.md).
 
 Es un proyecto de portafolio, todavía no listo para producción.
 
-- **Sin demo desplegada.** Solo se ha ejecutado en local.
+- **Sin demo publicada.** Está pensado para ejecutarse en local.
 - **Sin compras.** El agente no procesa pagos ni modifica pedidos; los pedidos se crean desde el panel.
-- **Cupo diario de los modelos gratuitos.** OpenRouter limita las peticiones `:free` por día. Al agotarlo, el chat y la indexación fallan hasta el día siguiente.
+- **Cupo diario de los modelos gratuitos.** OpenRouter limita las peticiones `:free` por día. Al agotarlo, el chat puede dejar de responder hasta el día siguiente; sin embeddings, la búsqueda es por palabras y entiende menos sinónimos.
 - **Seguridad:** los tokens se guardan en `localStorage` y la cuenta demo de cliente es pública.
 - **Límites en memoria:** valen para una sola instancia y se reinician con el servidor.
 - **Modelos gratuitos:** pueden saturarse (la API responde 502), tardan varios segundos y el proveedor puede registrar las peticiones. No envíes datos reales.
@@ -175,10 +184,9 @@ Es un proyecto de portafolio, todavía no listo para producción.
 
 ## Próximos pasos
 
-1. Desplegar la demo y enlazarla aquí.
-2. Completar la evaluación de los 20 casos y comparar modelos.
-3. Mover los tokens a cookies `httpOnly`.
-4. Registro de latencia y coste por conversación.
+1. Comparar modelos con la evaluación y con la búsqueda semántica activa.
+2. Mover los tokens a cookies `httpOnly`.
+3. Registro de latencia y coste por conversación.
 
 ## Licencia
 

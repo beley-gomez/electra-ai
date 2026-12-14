@@ -1,8 +1,10 @@
 import numpy as np
+import openai
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import KBDocument, Product, ProductEmbedding
+from app.rag import keywords
 from app.rag.embeddings import Embedder
 
 
@@ -25,9 +27,17 @@ def search(db: Session, embedder: Embedder, query: str, k: int = 3, min_score: f
     """Similitud coseno en numpy. Suficiente para una KB de cientos de
     fragmentos; con más volumen se migra a pgvector."""
     rows = db.scalars(select(KBDocument).where(KBDocument.embedder == embedder.name)).all()
-    if not rows:
-        return []
-    scores = _cosine(np.array([r.embedding for r in rows]), np.array(embedder.embed([query])[0]))
+    vector = None
+    if rows:
+        try:
+            vector = embedder.embed([query])[0]
+        except openai.OpenAIError:  # sin cuota o sin red
+            pass
+    if vector is None:  # por palabras; también cuando aún no se han podido indexar
+        pool = rows or list({r.title: r for r in db.scalars(select(KBDocument).order_by(KBDocument.id))}.values())
+        hits = keywords.rank(query, pool, lambda r: r.title, lambda r: r.content, k)
+        return [{"title": r.title, "content": r.content, "score": float(s)} for s, r in hits]
+    scores = _cosine(np.array([r.embedding for r in rows]), np.array(vector))
     ranked = sorted(zip(scores, rows, strict=True), key=lambda x: -x[0])[:k]
     return [{"title": r.title, "content": r.content, "score": float(s)} for s, r in ranked if s >= min_score]
 

@@ -57,11 +57,15 @@ def seed(db: Session, embedder) -> None:
                   status="Delivered", total=99.99, eta="Entregado"),
         ])
         db.commit()
+    docs = current_kb(db, embedder, KB)
     try:
-        ingest(db, embedder, current_kb(db, embedder, KB))
+        ingest(db, embedder, docs)
         index_products(db, embedder)
     except openai.APIError as e:  # sin cuota o sin red: la app debe poder arrancar igual
         db.rollback()
+        if db.query(KBDocument).count() == 0:  # se guardan sin vector; se buscan por palabras
+            db.add_all(KBDocument(**d, embedder="sin-indexar", embedding=[]) for d in docs)
+            db.commit()
         print(f"Aviso: no se pudo indexar ({type(e).__name__}). Vuelve a ejecutar el seed más tarde.")
 
 
